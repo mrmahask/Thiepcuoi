@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Thiệp Cưới | Lan Hương & Văn Thanh</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome cho Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tailwind CSS qua CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        burgundy: '#800020', // Đỏ đô
+                        cream: '#FDFBF7',    // Trắng kem
+                        gold: '#D4AF37',     // Vàng ánh kim
+                        textMain: '#333333'
+                    },
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'serif'],
+                        sans: ['"Montserrat"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* CSS Cơ bản & Tùy chỉnh */
+        body { background-color: #e5e7eb; overflow-x: hidden; }
+        
+        /* Giao diện Mobile-first nằm giữa màn hình Desktop */
+        .app-container {
+            max-width: 480px;
+            margin: 0 auto;
+            background-color: #FDFBF7;
+            min-height: 100vh;
+            position: relative;
+            box-shadow: 0 0 25px rgba(0,0,0,0.15);
+            overflow-x: hidden;
+            font-family: 'Montserrat', sans-serif;
+            color: #333333;
+        }
+
+        .heading-font { font-family: 'Cormorant Garamond', serif; }
+
+        /* Màn hình chờ (Splash Screen) */
+        #splash-screen {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: 100;
+            display: flex;
+            cursor: pointer;
+            overflow: hidden;
+            background: #800020;
+        }
+
+        .door {
+            width: 50%; height: 100%;
+            background-color: #800020;
+            transition: transform 1.5s cubic-bezier(0.77, 0, 0.175, 1);
+            position: relative;
+            display: flex; align-items: center;
+            border-right: 1px solid rgba(255,255,255,0.1);
+        }
+        .door-left { justify-content: flex-end; }
+        .door-right { justify-content: flex-start; border-right: none; border-left: 1px solid rgba(255,255,255,0.1); }
+
+        /* Chữ Hỷ bị cắt đôi */
+        .hy-text {
+            position: absolute;
+            font-size: 8rem;
+            color: #D4AF37;
+            font-family: 'Cormorant Garamond', serif;
+            white-space: nowrap;
+        }
+        .door-left .hy-text { right: -4rem; }
+        .door-right .hy-text { left: -4rem; }
+
+        .tap-to-open {
+            position: absolute;
+            bottom: 15%; left: 50%;
+            transform: translateX(-50%);
+            color: #FDFBF7;
+            font-size: 0.85rem; letter-spacing: 2px;
+            animation: pulse 1.5s infinite;
+            z-index: 101; pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .door-left.open { transform: translateX(-100%); }
+        .door-right.open { transform: translateX(100%); }
+
+        /* Lưới ảnh Album */
+        .masonry { column-count: 2; column-gap: 0.75rem; }
+        .masonry-item { break-inside: avoid; margin-bottom: 0.75rem; cursor: pointer; }
+
+        /* Hiệu ứng Lightbox */
+        #lightbox {
+            display: none; position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); z-index: 999;
+            justify-content: center; align-items: center;
+        }
+        #lightbox img { max-width: 90%; max-height: 90%; border-radius: 8px; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Nút Music */
+        #music-toggle {
+            position: fixed; bottom: 20px; right: 20px;
+            width: 45px; height: 45px;
+            background: #800020; color: white;
+            border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            z-index: 90; cursor: pointer;
+            animation: spin 4s linear infinite;
+        }
+        #music-toggle.paused { animation: none; background: #999; }
+        
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* Đường kẻ trang trí */
+        .divider {
+            width: 60px; height: 2px;
+            background-color: #D4AF37;
+            margin: 1.5rem auto;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Màn hình chờ đóng cửa -->
+    <div id="splash-screen" onclick="openInvitation()">
+        <div class="door door-left" id="door-left">
+            <div class="hy-text">囍</div>
+        </div>
+        <div class="door door-right" id="door-right">
+            <div class="hy-text">囍</div>
+        </div>
+        <div class="tap-to-open" id="tap-text">CHẠM ĐỂ MỞ</div>
+    </div>
+
+    <!-- Nhạc nền -->
+    <!-- Sử dụng một bản nhạc wedding không bản quyền làm ví dụ -->
+    <audio id="bg-music" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Nút Bật/Tắt nhạc -->
+    <div id="music-toggle" class="paused" onclick="toggleMusic()">
+        <i class="fas fa-music"></i>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div class="app-container">
+        
+        <!-- 1. Hero Section -->
+        <section class="relative pt-12 pb-8 px-6 text-center">
+            <p class="text-xs tracking-widest text-gray-500 uppercase mb-2">Thiệp mới</p>
+            <h1 class="heading-font text-5xl text-burgundy font-bold mb-4">24.07.2026</h1>
+            
+            <div class="my-6 relative">
+                <img src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80" 
+                     alt="Ảnh cưới cô dâu chú rể" 
+                     class="w-full h-auto aspect-[3/4] object-cover rounded-2xl shadow-lg">
+                <!-- Overlay chữ ký -->
+                <div class="absolute bottom-4 left-0 right-0 text-center text-white drop-shadow-md">
+                    <h2 class="heading-font text-3xl font-semibold italic">Lan Hương ♡ Văn Thanh</h2>
+                </div>
+            </div>
+
+            <div class="mt-8 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-sm text-gray-600 mb-2">Trân trọng kính mời:</p>
+                <!-- Tham số Tên_Khách_Mời sẽ được đổ vào đây -->
+                <p id="guest-name" class="heading-font text-2xl text-burgundy font-bold">Bạn và người thương</p>
+                <p class="text-sm text-gray-600 mt-2">Đến dự buổi tiệc chung vui cùng gia đình chúng tôi.</p>
+            </div>
+        </section>
+
+        <!-- 2. Save The Date (Calendar) -->
+        <section class="py-10 px-6 text-center bg-cream border-t border-gray-200">
+            <h3 class="heading-font text-3xl text-burgundy font-semibold mb-2">Save The Date</h3>
+            <p class="text-sm text-gray-500 mb-6">Tháng 07 năm 2026</p>
+            
+            <div class="max-w-xs mx-auto bg-white rounded-lg shadow-sm p-4 border border-gray-100">
+                <div class="grid grid-cols-7 gap-2 text-center text-xs font-semibold mb-2 border-b pb-2 text-burgundy">
+                    <div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div>T7</div><div>CN</div>
+                </div>
+                <div class="grid grid-cols-7 gap-2 text-center text-sm text-gray-700">
+                    <!-- Các ngày trống đầu tháng -->
+                    <div></div><div></div>
+                    <!-- Các ngày trong tháng -->
+                    <div class="py-1">1</div><div class="py-1">2</div><div class="py-1">3</div><div class="py-1">4</div><div class="py-1">5</div>
+                    <div class="py-1">6</div><div class="py-1">7</div><div class="py-1">8</div><div class="py-1">9</div><div class="py-1">10</div><div class="py-1">11</div><div class="py-1">12</div>
+                    <div class="py-1">13</div><div class="py-1">14</div><div class="py-1">15</div><div class="py-1">16</div><div class="py-1">17</div><div class="py-1">18</div><div class="py-1">19</div>
+                    <div class="py-1">20</div><div class="py-1">21</div><div class="py-1">22</div><div class="py-1">23</div>
+                    <!-- Ngày cưới được khoanh đỏ -->
+                    <div class="py-1 bg-burgundy text-white rounded-full font-bold shadow-md relative">
+                        24
+                        <i class="fas fa-heart absolute -top-1 -right-1 text-gold text-[10px]"></i>
+                    </div>
+                    <div class="py-1">25</div><div class="py-1">26</div>
+                    <div class="py-1">27</div><div class="py-1">28</div><div class="py-1">29</div><div class="py-1">30</div><div class="py-1">31</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Gia Đình Hai Họ -->
+        <section class="py-10 px-6 text-center">
+            <h3 class="heading-font text-3xl text-burgundy font-semibold">Gia Đình Hai Họ</h3>
+            <div class="divider"></div>
+            
+            <div class="flex justify-between items-start mt-8">
+                <!-- Nhà Gái -->
+                <div class="w-2/5">
+                    <h4 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Nhà Gái</h4>
+                    <p class="text-sm font-semibold text-gray-800">Ông: Nguyễn Văn A</p>
+                    <p class="text-sm font-semibold text-gray-800 mt-1">Bà: Trần Thị B</p>
+                </div>
+                <!-- Chữ Hỷ ở giữa -->
+                <div class="w-1/5 flex justify-center mt-2">
+                    <span class="heading-font text-3xl text-gold">囍</span>
+                </div>
+                <!-- Nhà Trai -->
+                <div class="w-2/5">
+                    <h4 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Nhà Trai</h4>
+                    <p class="text-sm font-semibold text-gray-800">Ông: Lê Văn C</p>
+                    <p class="text-sm font-semibold text-gray-800 mt-1">Bà: Phạm Thị D</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Sự Kiện Cưới -->
+        <section class="py-10 px-6 bg-[#f7f2f2]">
+            <h3 class="heading-font text-3xl text-burgundy font-semibold text-center mb-8">Sự Kiện Cưới</h3>
+            
+            <div class="space-y-6">
+                <!-- Card Lễ Vu Quy -->
+                <div class="bg-white p-6 rounded-xl shadow-sm relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-16 h-16 bg-burgundy rounded-bl-full flex justify-end p-3">
+                        <i class="fas fa-home text-white text-lg"></i>
+                    </div>
+                    <h4 class="heading-font text-2xl font-bold text-burgundy mb-4">Lễ Vu Quy</h4>
+                    <div class="flex items-center text-sm text-gray-600 mb-2">
+                        <i class="far fa-clock w-6 text-gold"></i>
+                        <span>09:00 | Thứ Sáu, 24.07.2026</span>
+                    </div>
+                    <div class="flex items-start text-sm text-gray-600 mb-6">
+                        <i class="fas fa-map-marker-alt w-6 mt-1 text-gold"></i>
+                        <span>123 Đường Tình Yêu, Phường Hạnh Phúc, Quận Cưới, TP. HCM</span>
+                    </div>
+                    <a href="https://maps.google.com" target="_blank" class="block w-full py-3 bg-burgundy text-white text-center rounded-lg text-sm font-semibold hover:bg-opacity-90 transition">
+                        <i class="fas fa-map-location-dot mr-2"></i> Chỉ đường
+                    </a>
+                </div>
+
+                <!-- Card Tiệc Cưới -->
+                <div class="bg-white p-6 rounded-xl shadow-sm relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-16 h-16 bg-burgundy rounded-bl-full flex justify-end p-3">
+                        <i class="fas fa-glass-cheers text-white text-lg"></i>
+                    </div>
+                    <h4 class="heading-font text-2xl font-bold text-burgundy mb-4">Tiệc Cưới</h4>
+                    <div class="flex items-center text-sm text-gray-600 mb-2">
+                        <i class="far fa-clock w-6 text-gold"></i>
+                        <span>11:30 | Thứ Sáu, 24.07.2026</span>
+                    </div>
+                    <div class="flex items-start text-sm text-gray-600 mb-6">
+                        <i class="fas fa-map-marker-alt w-6 mt-1 text-gold"></i>
+                        <span>Trung tâm Hội nghị The Wedding Palace<br>456 Đường Hạnh Phúc, TP. HCM</span>
+                    </div>
+                    <a href="https://maps.google.com" target="_blank" class="block w-full py-3 bg-burgundy text-white text-center rounded-lg text-sm font-semibold hover:bg-opacity-90 transition">
+                        <i class="fas fa-map-location-dot mr-2"></i> Chỉ đường
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Dress Code -->
+        <section class="py-10 px-6 text-center">
+            <h3 class="heading-font text-3xl text-burgundy font-semibold">Dress Code</h3>
+            <p class="text-xs text-gray-500 mt-2 mb-6">Trang phục khuyến nghị</p>
+            
+            <i class="fas fa-user-tie text-3xl text-gold mb-6 mx-2"></i>
+            <i class="fas fa-female text-3xl text-gold mb-6 mx-2"></i>
+
+            <div class="flex justify-center items-center gap-6 mt-2">
+                <div class="flex flex-col items-center">
+                    <div class="w-12 h-12 rounded-full border border-gray-300 bg-white shadow-sm"></div>
+                    <span class="text-xs mt-2 font-medium">Trắng</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <div class="w-12 h-12 rounded-full border border-gray-800 bg-black shadow-sm"></div>
+                    <span class="text-xs mt-2 font-medium">Đen</span>
+                </div>
+            </div>
+            <p class="text-xs text-gray-500 mt-6 italic">Sự hiện diện của bạn là món quà tuyệt vời nhất.</p>
+        </section>
+
+        <!-- 6. Album Ảnh (Gallery Masonry) -->
+        <section class="py-10 px-4 bg-cream">
+            <h3 class="heading-font text-3xl text-burgundy font-semibold text-center mb-8">Album Ảnh Cưới</h3>
+            
+            <div class="masonry">
+                <div class="masonry-item" onclick="openLightbox(this)">
+                    <img src="https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=600&q=80" class="w-full rounded-lg" alt="Ảnh 1">
+                </div>
+                <div class="masonry-item" onclick="openLightbox(this)">
+                    <img src="https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=600&q=80" class="w-full rounded-lg" alt="Ảnh 2">
+                </div>
+                <div class="masonry-item" onclick="openLightbox(this)">
+                    <img src="https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=600&q=80" class="w-full rounded-lg" alt="Ảnh 3">
+                </div>
+                <div class="masonry-item" onclick="openLightbox(this)">
+                    <img src="https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=600&q=80" class="w-full rounded-lg" alt="Ảnh 4">
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. Gửi Lời Chúc (Guestbook Dummy) -->
+        <section class="py-10 px-6">
+            <h3 class="heading-font text-3xl text-burgundy font-semibold text-center mb-8">Lời Chúc Tốt Đẹp</h3>
+            
+            <div class="space-y-4 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
+                <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-burgundy">
+                    <p class="text-sm text-gray-700 italic">"Chúc hai bạn trăm năm hạnh phúc, sớm sinh quý tử nhé!"</p>
+                    <p class="text-xs text-right mt-2 font-bold text-gray-500">- Mỹ Mỹ</p>
+                </div>
+                <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-gold">
+                    <p class="text-sm text-gray-700 italic">"Happy Wedding! Chúc hai em có một khởi đầu mới viên mãn."</p>
+                    <p class="text-xs text-right mt-2 font-bold text-gray-500">- Anh Hoàng</p>
+                </div>
+                <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-burgundy">
+                    <p class="text-sm text-gray-700 italic">"Tuyệt vời quá, chúc mừng hạnh phúc hai vợ chồng nhé."</p>
+                    <p class="text-xs text-right mt-2 font-bold text-gray-500">- Linh Nhi</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. Footer (Thank You) -->
+        <footer class="relative h-[60vh] flex flex-col justify-center items-center text-center">
+            <!-- Ảnh nền tràn viền -->
+            <img src="https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=800&q=80" 
+                 alt="Thank you" 
+                 class="absolute inset-0 w-full h-full object-cover">
+            <!-- Lớp phủ mờ -->
+            <div class="absolute inset-0 bg-black bg-opacity-50"></div>
+            
+            <!-- Nội dung -->
+            <div class="relative z-10 text-white px-6">
+                <h2 class="heading-font text-5xl font-bold mb-4 tracking-wider">THANK YOU</h2>
+                <div class="w-12 h-[1px] bg-gold mx-auto mb-4"></div>
+                <p class="text-sm font-light italic">Rất hân hạnh được đón tiếp<br>và chung vui cùng quý khách.</p>
+                <p class="mt-8 text-xl heading-font">Lan Hương & Văn Thanh</p>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Lightbox Element -->
+    <div id="lightbox" onclick="closeLightbox()">
+        <img id="lightbox-img" src="" alt="Zoomed Image">
+    </div>
+
+    <!-- JAVASCRIPT XỬ LÝ -->
+    <script>
+        // 1. Tính năng cá nhân hóa tên khách mời từ URL
+        document.addEventListener("DOMContentLoaded", () => {
+            // Lấy URL hiện tại
+            const urlParams = new URLSearchParams(window.location.search);
+            // Lấy giá trị tham số 'name' (vd: ?name=Nguyễn Văn A)
+            let guestName = urlParams.get('name');
+            const guestNameElement = document.getElementById('guest-name');
+
+            // Xử lý Fallback nếu có tên thì hiển thị, không có thì dùng mặc định
+            if (guestName && guestName.trim() !== '') {
+                // Xóa khoảng trắng thừa và chống XSS cơ bản bằng textContent
+                guestNameElement.textContent = guestName.trim();
+            } else {
+                guestNameElement.textContent = "Bạn và người thương";
+            }
+        });
+
+        // 2. Hiệu ứng Mở cửa (Splash Screen) và Bật Nhạc
+        const splashScreen = document.getElementById('splash-screen');
+        const doorLeft = document.getElementById('door-left');
+        const doorRight = document.getElementById('door-right');
+        const tapText = document.getElementById('tap-text');
+        const bgMusic = document.getElementById('bg-music');
+        const musicToggle = document.getElementById('music-toggle');
+        let isMusicPlaying = false;
+
+        function openInvitation() {
+            // Hiệu ứng kéo 2 cánh cửa
+            doorLeft.classList.add('open');
+            doorRight.classList.add('open');
+            tapText.style.opacity = '0';
+
+            // Phát nhạc nền
+            playMusic();
+
+            // Xóa splash screen khỏi DOM sau khi animation kết thúc (1.5s)
+            setTimeout(() => {
+                splashScreen.style.display = 'none';
+            }, 1500);
+        }
+
+        // 3. Quản lý Nhạc Nền (Play/Pause)
+        function playMusic() {
+            bgMusic.play().then(() => {
+                isMusicPlaying = true;
+                musicToggle.classList.remove('paused');
+            }).catch(error => {
+                console.log("Trình duyệt chặn autoplay audio. Người dùng cần tương tác thêm.");
+            });
+        }
+
+        function toggleMusic() {
+            if (isMusicPlaying) {
+                bgMusic.pause();
+                musicToggle.classList.add('paused');
+            } else {
+                bgMusic.play();
+                musicToggle.classList.remove('paused');
+            }
+            isMusicPlaying = !isMusicPlaying;
+        }
+
+        // 4. Hiệu ứng Lightbox cho Album ảnh
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightbox-img');
+
+        function openLightbox(element) {
+            const imgSrc = element.querySelector('img').src;
+            lightboxImg.src = imgSrc;
+            lightbox.style.display = 'flex';
+        }
+
+        function closeLightbox() {
+            lightbox.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
